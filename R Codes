@@ -1,0 +1,320 @@
+#PMF plots
+rm(list = ls())
+# ============================================================
+# PLBNXL Distribution: Probability Mass Function
+# ============================================================
+# PMF of the PLBNXL distribution
+dPLBNXL <- function(x, eta) {
+    if (eta <= 0)
+    stop("eta must be greater than 0.")
+    pmf <- (eta^2 * (x + 1) * (eta * (x + 3) + 1)) /
+         (3 * (eta + 1)^(x + 3))
+    pmf[x < 0 | x != floor(x)] <- 0
+    return(pmf)
+}
+# ------------------------------------------------------------
+# Parameter values
+# ------------------------------------------------------------
+eta.values <- c(0.05, 0.10, 0.25, 0.50, 1.00, 2.00)
+
+# Maximum x-value for each eta
+x.max <- c(200, 50, 30, 20, 15, 10)
+# ------------------------------------------------------------
+# Plotting function
+# ------------------------------------------------------------
+plot_pmf <- function(eta, xmax) {
+    x <- 0:xmax
+  y <- dPLBNXL(x, eta)
+  plot(x, y,
+    type = "h",
+    lwd = 1.5,
+    xlab = expression(x),
+    ylab = expression(P(X == x)),
+    cex.lab = 1.25,
+    cex.axis = 1.10,
+    main = "",
+    col = "black",
+    ylim = c(0, max(y) * 1.15)
+  )
+  
+  points(
+    x, y,
+    pch = 16,
+    cex = 0.65,
+    col = "black"
+  )
+  
+  legend(
+    "topright",
+    legend = bquote(eta == .(eta)),
+    bty = "n",
+    cex = 1.10
+  )
+}
+# ------------------------------------------------------------
+# Six-panel Figure 1
+# ------------------------------------------------------------
+
+par(
+  mfrow = c(2, 3),
+  mar = c(4.2, 4.2, 1.2, 0.8),
+  oma = c(0, 0, 0, 0)
+)
+
+for (i in seq_along(eta.values)) {
+  plot_pmf(
+    eta = eta.values[i],
+    xmax = x.max[i]
+  )
+}
+
+# Reset graphical parameters
+par(mfrow = c(1, 1))
+
+
+# ============================================================
+# Figure 2: Hazard Function of the PLBNXL Distribution
+# Corrected Discrete Hazard Function with Different Colours
+# ============================================================
+
+rm(list = ls())
+
+# ------------------------------------------------------------
+# 1. PLBNXL Probability Mass Function
+# ------------------------------------------------------------
+
+dPLBNXL <- function(x, eta) {
+
+  if (eta <= 0) {
+    stop("The parameter eta must be greater than 0.")
+  }
+
+  pmf <- (
+    eta^2 * (x + 1) * (eta * (x + 3) + 1)
+  ) / (
+    3 * (eta + 1)^(x + 3)
+  )
+
+  pmf[x < 0 | x != floor(x)] <- 0
+
+  return(pmf)
+}
+
+
+# ------------------------------------------------------------
+# 2. PLBNXL Survival Function
+#    S(x) = P(X > x)
+# ------------------------------------------------------------
+
+sPLBNXL <- function(x, eta) {
+
+  if (eta <= 0) {
+    stop("The parameter eta must be greater than 0.")
+  }
+
+  SF <- (
+    eta^2 * (x + 2) * (x + 4) +
+      3 * eta * (x + 3) + 3
+  ) / (
+    3 * (eta + 1)^(x + 3)
+  )
+
+  # Survival probability for x < 0
+  SF[x < 0] <- 1
+
+  return(SF)
+}
+
+
+# ------------------------------------------------------------
+# 3. Correct Discrete Hazard Function
+#
+#    h(x; eta) = p(x; eta) / S(x - 1; eta)
+#
+#    S(x) = P(X > x)
+#    S(x - 1) = P(X >= x)
+# ------------------------------------------------------------
+
+hPLBNXL <- function(x, eta) {
+
+  if (eta <= 0) {
+    stop("The parameter eta must be greater than 0.")
+  }
+
+  hazard <- dPLBNXL(x, eta) /
+    sPLBNXL(x - 1, eta)
+
+  return(hazard)
+}
+
+
+# ------------------------------------------------------------
+# 4. Parameter Values
+# ------------------------------------------------------------
+
+eta.values <- c(0.3, 0.5, 1.0, 2.0, 3.0, 5.0)
+
+
+# ------------------------------------------------------------
+# 5. Range of x
+# ------------------------------------------------------------
+
+x <- 0:50
+
+
+# ------------------------------------------------------------
+# 6. Different Colours for Each Parameter
+# ------------------------------------------------------------
+
+line.colors <- c(
+  "blue",
+  "red",
+  "darkgreen",
+  "purple",
+  "darkorange",
+  "brown"
+)
+
+
+# ------------------------------------------------------------
+# 7. Numerical Verification
+# ------------------------------------------------------------
+
+verification <- do.call(
+  rbind,
+  lapply(eta.values, function(eta) {
+
+    h <- hPLBNXL(x, eta)
+
+    data.frame(
+      eta = eta,
+      Minimum_Hazard = min(h),
+      Maximum_Hazard = max(h),
+      Within_Unit_Interval =
+        all(h >= 0 & h <= 1)
+    )
+  })
+)
+
+cat("\n========================================\n")
+cat("HAZARD FUNCTION VERIFICATION\n")
+cat("========================================\n")
+
+print(
+  verification,
+  digits = 8,
+  row.names = FALSE
+)
+
+
+# ------------------------------------------------------------
+# 8. Plotting Function
+# ------------------------------------------------------------
+
+plot_hazard <- function(eta, x, line.col) {
+
+  h <- hPLBNXL(x, eta)
+
+  plot(
+    x,
+    h,
+    type = "h",
+    lwd = 2.5,
+    col = line.col,
+    xlab = expression(x),
+    ylab = expression(h(x ~ "," ~ eta)),
+    main = "",
+    cex.lab = 1.30,
+    cex.axis = 1.10,
+    ylim = c(0, 1),
+    las = 1
+  )
+
+  points(
+    x,
+    h,
+    pch = 16,
+    cex = 0.60,
+    col = line.col
+  )
+
+  legend(
+    "topleft",
+    legend = bquote(eta == .(eta)),
+    col = line.col,
+    lwd = 2.5,
+    bty = "n",
+    cex = 1.10
+  )
+}
+
+
+# ------------------------------------------------------------
+# 9. Generate Figure 2
+# ------------------------------------------------------------
+
+par(
+  mfrow = c(2, 3),
+  mar = c(4.3, 4.6, 1.2, 0.8),
+  oma = c(0, 0, 0, 0)
+)
+
+for (i in seq_along(eta.values)) {
+
+  plot_hazard(
+    eta = eta.values[i],
+    x = x,
+    line.col = line.colors[i]
+  )
+}
+
+par(mfrow = c(1, 1))
+
+
+# ------------------------------------------------------------
+# 10. Save Figure 2 in High Resolution
+# ------------------------------------------------------------
+
+png(
+  filename = "Figure_2_PLBNXL_Hazard.png",
+  width = 3000,
+  height = 2000,
+  res = 300
+)
+par(
+  mfrow = c(2, 3),
+  mar = c(4.3, 4.6, 1.2, 0.8),
+  oma = c(0, 0, 0, 0)
+)
+for (i in seq_along(eta.values)) {
+
+  plot_hazard(
+    eta = eta.values[i],
+    x = x,
+    line.col = line.colors[i]
+  )
+}
+dev.off()
+par(mfrow = c(1, 1))
+# ------------------------------------------------------------
+# 11. Export Verification Results
+# ------------------------------------------------------------
+write.csv(
+  verification,
+  "PLBNXL_Hazard_Verification.csv",
+  row.names = FALSE
+)
+# -----------------------------------------------------------
+# 12. Final Summary
+# ------------------------------------------------------------
+cat("\n========================================\n")
+cat("FINAL VERIFICATION SUMMARY\n")
+cat("========================================\n")
+cat("All hazard probabilities within [0,1]: ",all(verification$Within_Unit_Interval),
+  "\n")
+cat("Maximum hazard probability: ",max(verification$Maximum_Hazard),"\n")
+cat("\nFigure saved as: Figure_2_PLBNXL_Hazard.png\n")
+cat("Verification saved as: PLBNXL_Hazard_Verification.csv\n")
+cat("\nAnalysis completed.\n")
+
+
